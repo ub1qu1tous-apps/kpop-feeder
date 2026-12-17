@@ -479,7 +479,24 @@ again.
   next auto-disable would be around 2027-02-15 if nothing is committed
   before then.
 
-**Open (suggested, not done yet):** a permanent fix so the 60-day rule
-can't silently stop the fetch again, e.g. a free keepalive step in the
-workflow that uses the GitHub API to keep it enabled without making
-commits. Waiting for the user to decide.
+**Follow-up (same day): keepalive added**
+- User asked for the permanent fix. `fetch-articles.yml` now has a first
+  step, "Keep scheduled fetch enabled", which calls GitHub's "enable
+  workflow" API on itself (`gh api -X PUT .../fetch-articles.yml/enable`)
+  using the run's built-in token. Re-enabling an already enabled
+  workflow restarts GitHub's 60-day clock, so as long as the schedule
+  runs it can't lapse. No dummy commits, no third-party action, free.
+- Job now declares `permissions: contents: read, actions: write` (the
+  write is only for that call; contents: read keeps checkout working,
+  since setting permissions replaces the defaults).
+- It's the first step so it runs even when the fetch itself fails, and
+  `continue-on-error: true` so a keepalive hiccup never fails a fetch.
+- Verified: actionlint clean; pushed, then a manual single-group run
+  (ILLIT, +14 rows) passed every step, and the keepalive step's log had
+  no error (checked, since continue-on-error would hide one). Workflow
+  state still `active`.
+- Not verifiable until ~2027-02-15: that GitHub really does honour the
+  re-enable as resetting the clock (this is how the known keepalive
+  tools work). If the Supabase pause email or a gap in articles shows
+  up again, check the workflow's state first; fallback is a commit at
+  least every 60 days.
