@@ -500,3 +500,7 @@ again.
   tools work). If the Supabase pause email or a gap in articles shows
   up again, check the workflow's state first; fallback is a commit at
   least every 60 days.
+- Reminder set (user's request) for 2027-02-15 01:00 UTC to check the
+  fetch: workflow still `active`, scheduled runs succeeding, no
+  Supabase pause email. If it's all fine, record the keepalive as
+  confirmed here.
