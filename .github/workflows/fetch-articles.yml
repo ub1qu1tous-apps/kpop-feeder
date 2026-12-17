@@ -18,7 +18,23 @@ jobs:
     # timeouts in the script), this kills the run instead of it sitting
     # there indefinitely until someone notices and cancels it by hand.
     timeout-minutes: 15
+    # actions: write is only for the keepalive step below; contents: read
+    # keeps checkout working (setting permissions replaces the defaults).
+    permissions:
+      contents: read
+      actions: write
     steps:
+      # Keepalive: GitHub disables scheduled workflows in a public repo
+      # after 60 days without a commit (it happened 2026-12-05 and Supabase
+      # then warned it would pause the project). Re-enabling an already
+      # enabled workflow restarts that 60-day clock, so every run keeps
+      # the schedule alive without dummy commits. First step so it runs
+      # even if the fetch fails; never fails the run itself.
+      - name: Keep scheduled fetch enabled
+        continue-on-error: true
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/fetch-articles.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
