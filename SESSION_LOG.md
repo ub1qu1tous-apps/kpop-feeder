@@ -452,3 +452,34 @@ notices) -- raised as an option, not asked for yet.
 - Noticed in passing, not investigated: a 15th group "Enhypen" is now
   tracked that wasn't in this log before -- presumably added via admin
   in between sessions.
+
+## 2026-12-17 — Supabase "will be paused" email: GitHub auto-disabled the fetch
+
+**Symptom:** user got Supabase's free-tier inactivity warning ("not
+enough activity for more than 7 days, will be paused") and asked why,
+since the fetch is meant to run every 12h.
+
+**Root cause:** GitHub turns off scheduled workflows in a public repo
+after 60 days with no repository activity (commits). The last commit
+was 2026-10-05, so "Fetch articles" was switched to
+`disabled_inactivity` right after its last scheduled run on 2026-12-05.
+With no fetch writing to the database for ~12 days, Supabase counted
+the project as inactive. The site's per-group refresh button was also
+broken over that period, since it dispatches the same (disabled)
+workflow.
+
+**Fix (no code change):** re-enabled the workflow through the GitHub
+API and manually triggered a full fetch so Supabase records activity
+again.
+- Result: the run finished cleanly in ~3.5 min (vs ~1 min normally,
+  because 12 days of news had piled up). All 15 groups were fetched,
+  with 20-35 new rows each (~424 in total). The workflow is `active`
+  again, so the 12h schedule resumes.
+- This session-log commit also restarts GitHub's 60-day clock, so the
+  next auto-disable would be around 2027-02-15 if nothing is committed
+  before then.
+
+**Open (suggested, not done yet):** a permanent fix so the 60-day rule
+can't silently stop the fetch again, e.g. a free keepalive step in the
+workflow that uses the GitHub API to keep it enabled without making
+commits. Waiting for the user to decide.
